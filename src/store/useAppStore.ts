@@ -19,6 +19,7 @@ function loadPersistedState() {
       discountRules: state.discountRules || defaultDiscountRules,
       selectedScene: scene,
       simulationHours: state.simulationHours ?? 4,
+      lastSimulationSnapshot: state.lastSimulationSnapshot || null,
     };
   } catch (e) {
     console.error('Failed to load persisted state', e);
@@ -41,6 +42,7 @@ function debouncedSave(state: AppState) {
       discountRules: state.discountRules,
       selectedSceneId: state.selectedScene?.id,
       simulationHours: state.simulationHours,
+      lastSimulationSnapshot: state.lastSimulationSnapshot,
     };
     localStorage.setItem(
       STORAGE_KEY,
@@ -63,6 +65,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   isSimulating: false,
   simulationHours: persisted?.simulationHours ?? 4,
   selectedItemId: null,
+  lastSimulationSnapshot: persisted?.lastSimulationSnapshot || null,
 
   setActiveTab: (tab: ActiveTab) => set({ activeTab: tab }),
   setSelectedItemId: (id: string | null) => set({ selectedItemId: id }),
@@ -125,6 +128,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
   clearSimulationResults: () => set({ simulationResults: [] }),
 
+  saveSimulationSnapshot: (snapshot) => set({ lastSimulationSnapshot: snapshot }),
+
   resetAll: () => {
     localStorage.removeItem(STORAGE_KEY);
     if (saveTimeout) {
@@ -141,6 +146,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       simulationHours: 4,
       selectedItemId: null,
       activeTab: 'setup',
+      lastSimulationSnapshot: null,
     });
   },
 
@@ -152,6 +158,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       discountRules: state.discountRules,
       selectedSceneId: state.selectedScene?.id,
       simulationHours: state.simulationHours,
+      lastSimulationSnapshot: state.lastSimulationSnapshot,
     };
     localStorage.setItem(
       STORAGE_KEY,
@@ -187,6 +194,7 @@ if (typeof window !== 'undefined') {
       discountRules: state.discountRules,
       selectedSceneId: state.selectedScene?.id,
       simulationHours: state.simulationHours,
+      lastSimulationSnapshot: state.lastSimulationSnapshot,
     };
     localStorage.setItem(
       STORAGE_KEY,

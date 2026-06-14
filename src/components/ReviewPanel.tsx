@@ -14,19 +14,25 @@ import {
   Pie,
   Cell,
 } from 'recharts';
-import { Users, DollarSign, TrendingUp, ShoppingBag, Award, AlertTriangle, Lightbulb, Play } from 'lucide-react';
+import { Users, DollarSign, TrendingUp, ShoppingBag, Award, AlertTriangle, Lightbulb, Play, TrendingDown, Minus } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { AnalyticsService } from '@/services/AnalyticsService';
+import { calculateMetricsComparison } from '@/lib/diffUtils';
 
 const PIE_COLORS = ['#FF8C42', '#FF4D6D', '#7CB518', '#3A86FF', '#FFD700', '#8B5CF6', '#EC4899', '#14B8A6'];
 
 export default function ReviewPanel() {
-  const { simulationResults, products, selectedScene, setActiveTab, discountRules } = useAppStore();
+  const { simulationResults, products, selectedScene, setActiveTab, discountRules, lastSimulationSnapshot } = useAppStore();
 
   const summary = useMemo(
     () => AnalyticsService.calculateSummary(simulationResults),
     [simulationResults]
   );
+
+  const metricsComparison = useMemo(() => {
+    if (!lastSimulationSnapshot || simulationResults.length === 0) return null;
+    return calculateMetricsComparison(lastSimulationSnapshot, simulationResults);
+  }, [lastSimulationSnapshot, simulationResults]);
 
   const discountImpact = useMemo(() => {
     if (discountRules.length === 0 || simulationResults.length === 0) return null;
@@ -185,6 +191,115 @@ export default function ReviewPanel() {
             </div>
           </div>
         </div>
+
+        {metricsComparison && (
+          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-5 border border-blue-200">
+            <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2">
+              <span className="text-lg">📊</span>
+              与上次模拟对比
+              <span className="text-xs font-normal text-gray-500 ml-2">
+                上次模拟时间: {new Date(lastSimulationSnapshot!.timestamp).toLocaleString('zh-CN')}
+              </span>
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-white rounded-lg p-4 shadow-sm">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-xs text-gray-500">总营收变化</p>
+                  {metricsComparison.revenueChangePercent > 0 ? (
+                    <div className="flex items-center gap-1 text-green-500">
+                      <TrendingUp className="w-4 h-4" />
+                      <span className="text-xs font-medium">
+                        +{metricsComparison.revenueChangePercent.toFixed(1)}%
+                      </span>
+                    </div>
+                  ) : metricsComparison.revenueChangePercent < 0 ? (
+                    <div className="flex items-center gap-1 text-red-500">
+                      <TrendingDown className="w-4 h-4" />
+                      <span className="text-xs font-medium">
+                        {metricsComparison.revenueChangePercent.toFixed(1)}%
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1 text-gray-400">
+                      <Minus className="w-4 h-4" />
+                      <span className="text-xs font-medium">持平</span>
+                    </div>
+                  )}
+                </div>
+                <p className="text-2xl font-bold text-gray-800">
+                  {metricsComparison.revenueChange >= 0 ? '+' : ''}¥{metricsComparison.revenueChange.toFixed(2)}
+                </p>
+                <p className="text-xs text-gray-400 mt-1">
+                  上次: ¥{lastSimulationSnapshot!.totalRevenue.toFixed(2)}
+                </p>
+              </div>
+
+              <div className="bg-white rounded-lg p-4 shadow-sm">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-xs text-gray-500">净利润变化</p>
+                  {metricsComparison.profitChangePercent > 0 ? (
+                    <div className="flex items-center gap-1 text-green-500">
+                      <TrendingUp className="w-4 h-4" />
+                      <span className="text-xs font-medium">
+                        +{metricsComparison.profitChangePercent.toFixed(1)}%
+                      </span>
+                    </div>
+                  ) : metricsComparison.profitChangePercent < 0 ? (
+                    <div className="flex items-center gap-1 text-red-500">
+                      <TrendingDown className="w-4 h-4" />
+                      <span className="text-xs font-medium">
+                        {metricsComparison.profitChangePercent.toFixed(1)}%
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1 text-gray-400">
+                      <Minus className="w-4 h-4" />
+                      <span className="text-xs font-medium">持平</span>
+                    </div>
+                  )}
+                </div>
+                <p className="text-2xl font-bold text-gray-800">
+                  {metricsComparison.profitChange >= 0 ? '+' : ''}¥{metricsComparison.profitChange.toFixed(2)}
+                </p>
+                <p className="text-xs text-gray-400 mt-1">
+                  上次: ¥{lastSimulationSnapshot!.totalProfit.toFixed(2)}
+                </p>
+              </div>
+
+              <div className="bg-white rounded-lg p-4 shadow-sm">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-xs text-gray-500">转化率变化</p>
+                  {metricsComparison.conversionChange > 0 ? (
+                    <div className="flex items-center gap-1 text-green-500">
+                      <TrendingUp className="w-4 h-4" />
+                      <span className="text-xs font-medium">
+                        +{metricsComparison.conversionChange.toFixed(1)}%
+                      </span>
+                    </div>
+                  ) : metricsComparison.conversionChange < 0 ? (
+                    <div className="flex items-center gap-1 text-red-500">
+                      <TrendingDown className="w-4 h-4" />
+                      <span className="text-xs font-medium">
+                        {metricsComparison.conversionChange.toFixed(1)}%
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1 text-gray-400">
+                      <Minus className="w-4 h-4" />
+                      <span className="text-xs font-medium">持平</span>
+                    </div>
+                  )}
+                </div>
+                <p className="text-2xl font-bold text-gray-800">
+                  {metricsComparison.conversionChange >= 0 ? '+' : ''}{metricsComparison.conversionChange.toFixed(1)} 个百分点
+                </p>
+                <p className="text-xs text-gray-400 mt-1">
+                  上次: {lastSimulationSnapshot!.avgConversionRate.toFixed(1)}%
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {discountImpact && discountRules.length > 0 && (
           <div className="bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl p-5 border border-purple-200">

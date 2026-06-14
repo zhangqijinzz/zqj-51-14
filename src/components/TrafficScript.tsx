@@ -3,7 +3,9 @@ import { Play, Pause, RotateCcw, Clock, Users, DollarSign, Eye } from 'lucide-re
 import { useAppStore } from '@/store/useAppStore';
 import { scenes } from '@/data/scenes';
 import { TrafficSimulation } from '@/services/TrafficSimulation';
-import type { Scene, SimulationResult } from '@/types';
+import { compareSimulationConfigs, createSimulationSnapshot } from '@/lib/diffUtils';
+import type { Scene, SimulationResult, ConfigDiff } from '@/types';
+import DiffSummaryModal from '@/components/DiffSummaryModal';
 
 export default function TrafficScript() {
   const {
@@ -20,6 +22,8 @@ export default function TrafficScript() {
     setSimulationHours,
     setActiveTab,
     discountRules,
+    lastSimulationSnapshot,
+    saveSimulationSnapshot,
   } = useAppStore();
 
   const [currentHour, setCurrentHour] = useState(0);
@@ -30,11 +34,67 @@ export default function TrafficScript() {
   const timerRef = useRef<number | null>(null);
   const customerAnimRef = useRef<HTMLDivElement>(null);
   const [customers, setCustomers] = useState<{ id: number; emoji: string; x: number; delay: number }[]>([]);
+  const [showDiffModal, setShowDiffModal] = useState(false);
+  const [pendingDiffs, setPendingDiffs] = useState<ConfigDiff[]>([]);
+  const [pendingStartParams, setPendingStartParams] = useState<{
+    products: typeof products;
+    stallItems: typeof stallItems;
+    selectedScene: typeof selectedScene;
+    discountRules: typeof discountRules;
+    startHour: number;
+    simulationHours: number;
+  } | null>(null);
 
   const customerEmojis = ['👩', '👨', '👧', '👦', '🧑', '👵', '👴', '👱‍♀️', '👨‍🎓', '👩‍🎓'];
 
-  const startSimulation = () => {
+  const handleStartClick = () => {
     if (!selectedScene) return;
+
+    if (lastSimulationSnapshot && simulationResults.length === 0 && !isSimulating) {
+      const diffs = compareSimulationConfigs(
+        lastSimulationSnapshot,
+        products,
+        discountRules,
+        selectedScene.id,
+        stallItems
+      );
+
+      if (diffs.length > 0) {
+        setPendingDiffs(diffs);
+        setPendingStartParams({
+          products,
+          stallItems,
+          selectedScene,
+          discountRules,
+          startHour,
+          simulationHours,
+        });
+        setShowDiffModal(true);
+        return;
+      }
+    }
+
+    startSimulation();
+  };
+
+  const startSimulation = (params?: {
+    products: typeof products;
+    stallItems: typeof stallItems;
+    selectedScene: typeof selectedScene;
+    discountRules: typeof discountRules;
+    startHour: number;
+    simulationHours: number;
+  }) => {
+    const useParams = params || {
+      products,
+      stallItems,
+      selectedScene,
+      discountRules,
+      startHour,
+      simulationHours,
+    };
+
+    if (!useParams.selectedScene) return;
 
     if (simulationResults.length > 0 && !isSimulating) {
       clearSimulationResults();
@@ -45,20 +105,30 @@ export default function TrafficScript() {
     setSimulating(true);
 
     const results = TrafficSimulation.runSimulation(
-      products,
-      stallItems,
-      selectedScene,
-      discountRules,
-      startHour,
-      simulationHours
+      useParams.products,
+      useParams.stallItems,
+      useParams.selectedScene,
+      useParams.discountRules,
+      useParams.startHour,
+      useParams.simulationHours
     );
 
     let hourIndex = simulationResults.length;
 
     const runHour = () => {
-      if (hourIndex >= simulationHours) {
+      if (hourIndex >= useParams.simulationHours) {
         setSimulating(false);
         if (timerRef.current) clearInterval(timerRef.current);
+
+        const snapshot = createSimulationSnapshot(
+          useParams.products,
+          useParams.discountRules,
+          useParams.selectedScene!.id,
+          useParams.stallItems,
+          useParams.simulationHours,
+          useAppStore.getState().simulationResults
+        );
+        saveSimulationSnapshot(snapshot);
         return;
       }
 
@@ -67,7 +137,7 @@ export default function TrafficScript() {
         addSimulationResult(result);
         setLiveResult(result);
         setCurrentHour(hourIndex + 1);
-        setProgress(((hourIndex + 1) / simulationHours) * 100);
+        setProgress(((hourIndex + 1) / useParams.simulationHours) * 100);
 
         const newCustomers = Array.from({ length: Math.min(20, Math.floor(result.visitors / 10)) }).map((_, i) => ({
           id: Date.now() + i,
@@ -111,6 +181,21 @@ export default function TrafficScript() {
   const formatHour = (h: number) => {
     const absolute = (startHour + h) % 24;
     return `${absolute.toString().padStart(2, '0')}:00`;
+  };
+
+  const handleDiffConfirm = () => {
+    if (pendingStartParams) {
+      startSimulation(pendingStartParams);
+    }
+    setShowDiffModal(false);
+    setPendingDiffs([]);
+    setPendingStartParams(null);
+  };
+
+  const handleDiffCancel = () => {
+    setShowDiffModal(false);
+    setPendingDiffs([]);
+    setPendingStartParams(null);
   };
 
   return (
@@ -315,7 +400,7 @@ export default function TrafficScript() {
                   <div className="flex items-end gap-2">
                     {!isSimulating ? (
                       <button
-                        onClick={startSimulation}
+                        onClick={handleStartClick}
                         className="flex-1 flex items-center justify-center gap-2 py-2 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg font-medium hover:shadow-lg hover:shadow-green-500/30 transition-all"
                       >
                         <Play className="w-4 h-4" />
@@ -405,6 +490,12 @@ export default function TrafficScript() {
           </div>
         )}
       </div>
+      <DiffSummaryModal
+        isOpen={showDiffModal}
+        diffs={pendingDiffs}
+        onConfirm={handleDiffConfirm}
+        onCancel={handleDiffCancel}
+      />
     </div>
   );
 }

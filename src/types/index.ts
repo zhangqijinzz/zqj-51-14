@@ -70,6 +70,41 @@ export interface SimulationResult {
 
 export type ActiveTab = 'setup' | 'pricing' | 'traffic' | 'review';
 
+export type DiffChangeType = 'added' | 'removed' | 'modified';
+
+export type DiffCategory = 'product' | 'discount' | 'scene' | 'stallItem';
+
+export interface ConfigDiff {
+  id: string;
+  category: DiffCategory;
+  changeType: DiffChangeType;
+  name: string;
+  field?: string;
+  oldValue?: string | number | boolean | null;
+  newValue?: string | number | boolean | null;
+  emoji?: string;
+}
+
+export interface SimulationSnapshot {
+  timestamp: number;
+  products: Product[];
+  discountRules: DiscountRule[];
+  selectedSceneId: string | null;
+  stallItems: StallItem[];
+  simulationHours: number;
+  totalRevenue: number;
+  totalProfit: number;
+  avgConversionRate: number;
+}
+
+export interface MetricsComparison {
+  revenueChange: number;
+  revenueChangePercent: number;
+  profitChange: number;
+  profitChangePercent: number;
+  conversionChange: number;
+}
+
 export interface AppState {
   activeTab: ActiveTab;
   stallItems: StallItem[];
@@ -80,6 +115,7 @@ export interface AppState {
   isSimulating: boolean;
   simulationHours: number;
   selectedItemId: string | null;
+  lastSimulationSnapshot: SimulationSnapshot | null;
 
   setActiveTab: (tab: ActiveTab) => void;
   setSelectedItemId: (id: string | null) => void;
@@ -96,6 +132,7 @@ export interface AppState {
   setSimulating: (val: boolean) => void;
   addSimulationResult: (result: SimulationResult) => void;
   clearSimulationResults: () => void;
+  saveSimulationSnapshot: (snapshot: SimulationSnapshot) => void;
   resetAll: () => void;
   saveToLocalStorage: () => void;
   loadFromLocalStorage: () => void;
