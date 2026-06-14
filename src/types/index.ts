@@ -116,6 +116,7 @@ export interface AppState {
   simulationHours: number;
   selectedItemId: string | null;
   lastSimulationSnapshot: SimulationSnapshot | null;
+  comparisonSnapshot: SimulationSnapshot | null;
 
   setActiveTab: (tab: ActiveTab) => void;
   setSelectedItemId: (id: string | null) => void;
@@ -133,6 +134,7 @@ export interface AppState {
   addSimulationResult: (result: SimulationResult) => void;
   clearSimulationResults: () => void;
   saveSimulationSnapshot: (snapshot: SimulationSnapshot) => void;
+  setComparisonSnapshot: (snapshot: SimulationSnapshot | null) => void;
   resetAll: () => void;
   saveToLocalStorage: () => void;
   loadFromLocalStorage: () => void;

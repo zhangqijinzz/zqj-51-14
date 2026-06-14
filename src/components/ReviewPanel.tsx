@@ -22,7 +22,7 @@ import { calculateMetricsComparison } from '@/lib/diffUtils';
 const PIE_COLORS = ['#FF8C42', '#FF4D6D', '#7CB518', '#3A86FF', '#FFD700', '#8B5CF6', '#EC4899', '#14B8A6'];
 
 export default function ReviewPanel() {
-  const { simulationResults, products, selectedScene, setActiveTab, discountRules, lastSimulationSnapshot } = useAppStore();
+  const { simulationResults, products, selectedScene, setActiveTab, discountRules, comparisonSnapshot } = useAppStore();
 
   const summary = useMemo(
     () => AnalyticsService.calculateSummary(simulationResults),
@@ -30,9 +30,9 @@ export default function ReviewPanel() {
   );
 
   const metricsComparison = useMemo(() => {
-    if (!lastSimulationSnapshot || simulationResults.length === 0) return null;
-    return calculateMetricsComparison(lastSimulationSnapshot, simulationResults);
-  }, [lastSimulationSnapshot, simulationResults]);
+    if (!comparisonSnapshot || simulationResults.length === 0) return null;
+    return calculateMetricsComparison(comparisonSnapshot, simulationResults);
+  }, [comparisonSnapshot, simulationResults]);
 
   const discountImpact = useMemo(() => {
     if (discountRules.length === 0 || simulationResults.length === 0) return null;
@@ -198,7 +198,7 @@ export default function ReviewPanel() {
               <span className="text-lg">📊</span>
               与上次模拟对比
               <span className="text-xs font-normal text-gray-500 ml-2">
-                上次模拟时间: {new Date(lastSimulationSnapshot!.timestamp).toLocaleString('zh-CN')}
+                对比基准时间: {new Date(comparisonSnapshot!.timestamp).toLocaleString('zh-CN')}
               </span>
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -230,7 +230,7 @@ export default function ReviewPanel() {
                   {metricsComparison.revenueChange >= 0 ? '+' : ''}¥{metricsComparison.revenueChange.toFixed(2)}
                 </p>
                 <p className="text-xs text-gray-400 mt-1">
-                  上次: ¥{lastSimulationSnapshot!.totalRevenue.toFixed(2)}
+                  上次: ¥{comparisonSnapshot!.totalRevenue.toFixed(2)}
                 </p>
               </div>
 
@@ -262,7 +262,7 @@ export default function ReviewPanel() {
                   {metricsComparison.profitChange >= 0 ? '+' : ''}¥{metricsComparison.profitChange.toFixed(2)}
                 </p>
                 <p className="text-xs text-gray-400 mt-1">
-                  上次: ¥{lastSimulationSnapshot!.totalProfit.toFixed(2)}
+                  上次: ¥{comparisonSnapshot!.totalProfit.toFixed(2)}
                 </p>
               </div>
 
@@ -294,7 +294,7 @@ export default function ReviewPanel() {
                   {metricsComparison.conversionChange >= 0 ? '+' : ''}{metricsComparison.conversionChange.toFixed(1)} 个百分点
                 </p>
                 <p className="text-xs text-gray-400 mt-1">
-                  上次: {lastSimulationSnapshot!.avgConversionRate.toFixed(1)}%
+                  上次: {comparisonSnapshot!.avgConversionRate.toFixed(1)}%
                 </p>
               </div>
             </div>

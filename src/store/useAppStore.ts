@@ -66,6 +66,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   simulationHours: persisted?.simulationHours ?? 4,
   selectedItemId: null,
   lastSimulationSnapshot: persisted?.lastSimulationSnapshot || null,
+  comparisonSnapshot: null,
 
   setActiveTab: (tab: ActiveTab) => set({ activeTab: tab }),
   setSelectedItemId: (id: string | null) => set({ selectedItemId: id }),
@@ -130,6 +131,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
   saveSimulationSnapshot: (snapshot) => set({ lastSimulationSnapshot: snapshot }),
 
+  setComparisonSnapshot: (snapshot) => set({ comparisonSnapshot: snapshot }),
+
   resetAll: () => {
     localStorage.removeItem(STORAGE_KEY);
     if (saveTimeout) {
@@ -147,6 +150,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       selectedItemId: null,
       activeTab: 'setup',
       lastSimulationSnapshot: null,
+      comparisonSnapshot: null,
     });
   },
 

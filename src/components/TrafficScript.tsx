@@ -24,6 +24,7 @@ export default function TrafficScript() {
     discountRules,
     lastSimulationSnapshot,
     saveSimulationSnapshot,
+    setComparisonSnapshot,
   } = useAppStore();
 
   const [currentHour, setCurrentHour] = useState(0);
@@ -50,7 +51,9 @@ export default function TrafficScript() {
   const handleStartClick = () => {
     if (!selectedScene) return;
 
-    if (lastSimulationSnapshot && simulationResults.length === 0 && !isSimulating) {
+    const isRestart = simulationResults.length === 0 && !isSimulating;
+
+    if (lastSimulationSnapshot && isRestart) {
       const diffs = compareSimulationConfigs(
         lastSimulationSnapshot,
         products,
@@ -71,7 +74,11 @@ export default function TrafficScript() {
         });
         setShowDiffModal(true);
         return;
+      } else {
+        setComparisonSnapshot(lastSimulationSnapshot);
       }
+    } else {
+      setComparisonSnapshot(null);
     }
 
     startSimulation();
@@ -185,6 +192,7 @@ export default function TrafficScript() {
 
   const handleDiffConfirm = () => {
     if (pendingStartParams) {
+      setComparisonSnapshot(lastSimulationSnapshot);
       startSimulation(pendingStartParams);
     }
     setShowDiffModal(false);
